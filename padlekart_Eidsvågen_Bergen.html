@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<title>Padlekart – Eidsvågen, Bergen</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 297mm;
+    height: 210mm;
+    overflow: hidden;
+    background: #fff;
+  }
+  #wrap {
+    width: 297mm;
+    height: 210mm;
+    display: flex;
+    flex-direction: column;
+  }
+  #map {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+  }
+  #footer {
+    height: 12mm;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 5mm;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 7.5pt;
+    border-top: 0.5pt solid #444;
+    flex-shrink: 0;
+    background: #fff;
+    gap: 4mm;
+  }
+  #footer .title { font-size: 9pt; font-weight: bold; white-space: nowrap; }
+  #footer .center { text-align: center; flex: 1; }
+  #footer .right { text-align: right; white-space: nowrap; }
+
+  .north-arrow {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 1000;
+    background: rgba(255,255,255,0.93);
+    border: 0.7pt solid #333;
+    border-radius: 4px;
+    padding: 5px 8px;
+    font-family: Arial, sans-serif;
+    font-size: 9pt;
+    font-weight: bold;
+    text-align: center;
+    line-height: 1.4;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+  }
+  .north-arrow .arrow {
+    font-size: 14pt;
+    line-height: 1;
+    display: block;
+  }
+
+  .info-box {
+    position: absolute;
+    bottom: 14px;
+    right: 10px;
+    z-index: 1000;
+    background: rgba(255,255,255,0.93);
+    border: 0.7pt solid #333;
+    border-radius: 4px;
+    padding: 5px 8px;
+    font-family: Arial, sans-serif;
+    font-size: 7pt;
+    line-height: 1.6;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.15);
+  }
+
+  .leaflet-control-zoom { display: none !important; }
+  .leaflet-control-attribution {
+    font-size: 6pt !important;
+    background: rgba(255,255,255,0.7) !important;
+  }
+
+  #loader {
+    position: fixed;
+    inset: 0;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: Arial, sans-serif;
+    font-size: 11pt;
+    color: #333;
+    gap: 14px;
+    z-index: 9999;
+  }
+  .spin {
+    width: 30px; height: 30px;
+    border: 3px solid #ddd;
+    border-top-color: #555;
+    border-radius: 50%;
+    animation: sp 0.8s linear infinite;
+  }
+  @keyframes sp { to { transform: rotate(360deg); } }
+
+  @media print {
+    @page { size: 297mm 210mm; margin: 0; }
+    html, body { width: 297mm; height: 210mm; }
+    #loader { display: none !important; }
+    .leaflet-control-zoom { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="spin"></div>
+  Laster kartfliser – vennligst vent…
+</div>
+
+<div id="wrap">
+  <div id="map">
+    <div class="north-arrow">
+      <span class="arrow">↑</span>
+      N
+    </div>
+    <div class="info-box">
+      Senter: 60.3913°N, 5.3221°Ø<br>
+      Zoom: 13.83
+    </div>
+  </div>
+  <div id="footer">
+    <span class="title">Padlekart – Eidsvågen, Bergen</span>
+    <span class="center">
+      Målestokk 1:20&thinsp;000 &nbsp;·&nbsp; Dekning ca. 5,9 × 4,2 km &nbsp;·&nbsp; A4 liggende
+    </span>
+    <span class="right">© Kartverket &nbsp;·&nbsp; Generert 14.04.2025</span>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+  const map = L.map('map', {
+    center: [60.3913, 5.3221],
+    zoom: 13.83,
+    zoomSnap: 0.01,
+    zoomDelta: 0.1,
+    zoomControl: false,
+    attributionControl: true,
+    fadeAnimation: false,
+    zoomAnimation: false
+  });
+
+  L.tileLayer(
+    'https://opencache.statkart.no/gatekeeper/gk/gk.open_gmaps?layers=sjokartraster&zoom={z}&x={x}&y={y}',
+    {
+      attribution: '© <a href="https://kartverket.no">Kartverket</a>',
+      maxZoom: 18,
+      maxNativeZoom: 15
+    }
+  ).addTo(map);
+
+  L.control.scale({
+    imperial: false,
+    position: 'bottomleft',
+    maxWidth: 200
+  }).addTo(map);
+
+  let printed = false;
+  function doPrint() {
+    if (printed) return;
+    printed = true;
+    document.getElementById('loader').style.display = 'none';
+    setTimeout(() => window.print(), 300);
+  }
+
+  map.whenReady(() => setTimeout(doPrint, 2000));
+  setTimeout(doPrint, 7000);
+</script>
+</body>
+</html>

@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sjømerkejakten – Kartverktøy</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#f4f2ec;color:#1a1a1a;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+
+header{background:#fff;border-bottom:1px solid #ddd;padding:10px 16px;display:flex;align-items:center;gap:10px;z-index:1000;flex-shrink:0}
+.hicon{width:28px;height:28px;border-radius:50%;background:#e6f1fb;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+h1{font-size:15px;font-weight:600;flex:1}
+
+.main{display:flex;flex:1;overflow:hidden}
+#map{flex:1;z-index:1;position:relative}
+
+#layer-switcher{position:absolute;top:12px;right:12px;z-index:1000;background:#fff;border-radius:10px;border:1px solid #ddd;padding:8px;box-shadow:0 2px 10px rgba(0,0,0,.15);display:flex;flex-direction:column;gap:4px;min-width:158px}
+.ls-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:#999;padding:0 4px;margin-bottom:2px}
+.ls-btn{font-size:12px;padding:6px 10px;border-radius:7px;border:none;cursor:pointer;background:transparent;color:#555;text-align:left;font-family:inherit;display:flex;align-items:center;gap:7px}
+.ls-btn:hover{background:#f4f2ec}
+.ls-btn.on{background:#1a1a1a;color:#fff;font-weight:500}
+.ls-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+#sidebar{width:300px;background:#fff;border-left:1px solid #ddd;display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
+.sb-top{padding:12px;border-bottom:1px solid #eee;flex-shrink:0}
+.sb-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
+.st{background:#f9f8f5;border-radius:8px;padding:8px 10px}
+.st-l{font-size:11px;color:#888}
+.st-v{font-size:18px;font-weight:600}
+.btn{font-size:13px;padding:7px 14px;border-radius:8px;border:none;cursor:pointer;font-family:inherit;font-weight:500}
+.btn-p{background:#1a1a1a;color:#fff}.btn-p:hover{background:#333}
+.btn-o{background:#fff;color:#1a1a1a;border:1px solid #ccc}.btn-o:hover{background:#f4f2ec}
+.btn-g{background:#1D9E75;color:#fff}.btn-g:hover{background:#0F6E56}
+.btn-r{background:#E24B4A;color:#fff;font-size:12px;padding:4px 9px}.btn-r:hover{background:#A32D2D}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+
+.sb-list{flex:1;overflow-y:auto}
+.wpt-item{padding:10px 12px;border-bottom:1px solid #f0ede6;cursor:pointer}
+.wpt-item:hover{background:#f9f8f5}
+.wi-top{display:flex;align-items:center;gap:6px;margin-bottom:3px}
+.wi-name{font-weight:600;font-size:13px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wi-pts{font-size:11px;padding:2px 7px;border-radius:99px;font-weight:500}
+.pts-5{background:#fde8e8;color:#9b1c1c}.pts-4{background:#fef3c7;color:#92400e}
+.pts-3{background:#d1fae5;color:#065f46}.pts-2{background:#dbeafe;color:#1e40af}
+.pts-1{background:#f3f4f6;color:#374151}
+.wi-meta{font-size:11px;color:#888}
+.cat-pill{font-size:10px;padding:2px 6px;border-radius:99px;margin-right:4px;font-weight:500}
+.c-fyr{background:#dbeafe;color:#1e40af}.c-lykt{background:#dcfce7;color:#166534}
+.c-stake{background:#fef9c3;color:#854d0e}.c-bøye{background:#ede9fe;color:#5b21b6}
+.c-annet{background:#f3f4f6;color:#374151}
+.empty-list{padding:28px 16px;text-align:center;color:#aaa;font-size:13px;line-height:1.7}
+.sb-footer{padding:10px 12px;border-top:1px solid #eee;flex-shrink:0;font-size:11px;color:#aaa;text-align:center;line-height:1.5}
+.sb-footer a{color:#888}
+
+#edit-panel{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:#fff;border-radius:14px;border:1px solid #ddd;padding:18px;width:340px;max-width:calc(100vw - 32px);z-index:2000;box-shadow:0 4px 24px rgba(0,0,0,.15);display:none}
+#edit-panel h3{font-size:14px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+.close-btn{background:none;border:none;font-size:22px;cursor:pointer;color:#aaa;line-height:1;padding:0}
+.close-btn:hover{color:#1a1a1a}
+.field{margin-bottom:11px}
+.field label{display:block;font-size:12px;color:#555;margin-bottom:4px;font-weight:500}
+.field input,.field select{width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:13px;font-family:inherit;background:#f9f8f5;color:#1a1a1a}
+.field input:focus,.field select:focus{outline:none;border-color:#1a1a1a}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ep-btns{display:flex;gap:8px;margin-top:6px}
+.ep-btns .btn{flex:1;padding:8px}
+.radius-label{background:rgba(0,0,0,.75)!important;color:#fff!important;padding:3px 8px!important;border-radius:6px!important;font-size:12px!important;border:none!important;box-shadow:none!important}
+#map.adding{cursor:crosshair}
+
+@media(max-width:640px){
+  .main{flex-direction:column}
+  #map{height:55vh}
+  #sidebar{width:100%;height:45vh;border-left:none;border-top:1px solid #ddd}
+  #layer-switcher{top:8px;right:8px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="hicon">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1e40af" stroke-width="2.5">
+      <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/>
+      <circle cx="12" cy="9" r="2.5"/>
+    </svg>
+  </div>
+  <h1>Sjømerkejakten – Kartverktøy</h1>
+</header>
+
+<div class="main">
+  <div id="map">
+    <div id="layer-switcher">
+      <div class="ls-label">Kartlag</div>
+      <button class="ls-btn on" onclick="setLayer('sjo',this)">
+        <div class="ls-dot" style="background:#1e40af"></div>Sjøkart
+      </button>
+      <button class="ls-btn" onclick="setLayer('topo',this)">
+        <div class="ls-dot" style="background:#166534"></div>Topo (farge)
+      </button>
+      <button class="ls-btn" onclick="setLayer('toporaster',this)">
+        <div class="ls-dot" style="background:#854d0e"></div>Topo (raster)
+      </button>
+      <button class="ls-btn" onclick="setLayer('sat',this)">
+        <div class="ls-dot" style="background:#b45309;border:1px solid #92400e"></div>Satellitt
+      </button>
+      <button class="ls-btn" onclick="setLayer('osm',this)">
+        <div class="ls-dot" style="background:#888"></div>OpenStreetMap
+      </button>
+    </div>
+  </div>
+
+  <div id="sidebar">
+    <div class="sb-top">
+      <div class="sb-stats">
+        <div class="st"><div class="st-l">Merker</div><div class="st-v" id="cnt">0</div></div>
+        <div class="st"><div class="st-l">Totalt poeng</div><div class="st-v" id="pts-tot">0</div></div>
+      </div>
+      <div class="btns">
+        <button class="btn btn-p" id="add-btn" onclick="startAdding()">+ Legg til merke</button>
+        <button class="btn btn-g" onclick="exportJSON()">Eksporter JSON</button>
+        <button class="btn btn-o" onclick="importJSON()">Importer</button>
+      </div>
+    </div>
+    <div id="wpt-list" class="sb-list">
+      <div class="empty-list">Velg kartlag, trykk «Legg til merke»<br>og klikk i kartet for å plassere.</div>
+    </div>
+    <div class="sb-footer">
+      Kart: © <a href="https://kartverket.no" target="_blank">Kartverket</a> (CC BY 4.0) · Satellitt: © Esri/Maxar<br>
+      Data lagres i nettleseren · Eksporter JSON for GPS-appen
+    </div>
+  </div>
+</div>
+
+<div id="edit-panel">
+  <h3><span id="ep-title">Nytt merke</span><button class="close-btn" onclick="closePanel()">×</button></h3>
+  <div class="field"><label>Navn</label><input type="text" id="ep-name" placeholder="f.eks. Hellisøy fyr"></div>
+  <div class="field-row">
+    <div class="field"><label>Kategori</label>
+      <select id="ep-cat">
+        <option value="fyr">Kystfyr</option><option value="lykt">Lykt</option>
+        <option value="stake">Stake/båke</option><option value="bøye">Bøye</option>
+        <option value="annet">Annet</option>
+      </select>
+    </div>
+    <div class="field"><label>Poeng</label>
+      <select id="ep-pts">
+        <option value="1">1</option><option value="2">2</option>
+        <option value="3" selected>3</option><option value="4">4</option><option value="5">5</option>
+      </select>
+    </div>
+  </div>
+  <div class="field">
+    <label>Radius – <span id="ep-r-val">100</span> m</label>
+    <input type="range" id="ep-r" min="20" max="500" step="10" value="100"
+           oninput="document.getElementById('ep-r-val').textContent=this.value;updatePreviewCircle()">
+  </div>
+  <div class="field"><label>Merknad (valgfri)</label><input type="text" id="ep-note" placeholder="f.eks. 1855 · støpejernstårn"></div>
+  <input type="hidden" id="ep-lat"><input type="hidden" id="ep-lon"><input type="hidden" id="ep-id">
+  <div class="ep-btns">
+    <button class="btn btn-p" onclick="saveWpt()">Lagre</button>
+    <button class="btn btn-o" onclick="closePanel()">Avbryt</button>
+    <button class="btn btn-r" id="ep-del" onclick="deleteWpt()" style="display:none">Slett</button>
+  </div>
+</div>
+
+<input type="file" id="import-file" accept=".json" style="display:none" onchange="readImport(this)">
+
+<script>
+// ── KARTVERKET TILE LAYERS (WebMercator, CC BY 4.0) ────────────────────────
+const KV = 'https://cache.kartverket.no/v1/wmts/1.0.0/{l}/default/webmercator/{z}/{y}/{x}.png';
+const KV_ATTR = '© <a href="https://kartverket.no">Kartverket</a> CC BY 4.0';
+
+// Esri World Imagery – gratis satellitt-fliser, god dekning av Norge
+const ESRI_SAT  = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+const ESRI_ATTR = '© <a href="https://www.esri.com">Esri</a>, Maxar, Earthstar Geographics';
+// Stedsnavn-overlay for hybrid-visning (CartoDB light labels)
+const CARTO_LABELS = L.tileLayer(
+  'https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png',
+  {attribution:'© <a href="https://carto.com">CARTO</a>',maxZoom:20,pane:'shadowPane'}
+);
+
+const LAYERS = {
+  sjo:       L.tileLayer(KV.replace('{l}','sjokartraster'), {attribution:KV_ATTR+' · Sjøkart',    maxZoom:18}),
+  topo:      L.tileLayer(KV.replace('{l}','topo'),          {attribution:KV_ATTR+' · Topo',        maxZoom:18}),
+  toporaster:L.tileLayer(KV.replace('{l}','toporaster'),    {attribution:KV_ATTR+' · Topo raster', maxZoom:18}),
+  sat:       L.tileLayer(ESRI_SAT,                          {attribution:ESRI_ATTR,                maxZoom:20}),
+  osm:       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+                         {attribution:'© <a href="https://openstreetmap.org">OpenStreetMap</a>',   maxZoom:19}),
+};
+
+const map = L.map('map',{zoomControl:true}).setView([60.2,5.3],9);
+let activeLayer = LAYERS.sjo;
+activeLayer.addTo(map);
+
+if(navigator.geolocation){
+  navigator.geolocation.getCurrentPosition(p=>map.setView([p.coords.latitude,p.coords.longitude],11),()=>{});
+}
+
+let labelsOn = false;
+function setLayer(id,btn){
+  // Remove old base layer and any labels overlay
+  map.removeLayer(activeLayer);
+  if(map.hasLayer(CARTO_LABELS)) map.removeLayer(CARTO_LABELS);
+  activeLayer=LAYERS[id];
+  activeLayer.addTo(map);
+  // Satellite hybrid: add label overlay
+  labelsOn = (id==='sat');
+  if(labelsOn) CARTO_LABELS.addTo(map);
+  document.querySelectorAll('.ls-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+}
+
+// ── STATE ──────────────────────────────────────────────────────────────────
+let waypoints=JSON.parse(localStorage.getItem('sjomerke-wpts')||'[]');
+let markers={},adding=false,previewCircle=null,previewMarker=null,editingId=null;
+
+function startAdding(){
+  adding=true;
+  document.getElementById('map').classList.add('adding');
+  document.getElementById('add-btn').textContent='× Avbryt';
+  document.getElementById('add-btn').onclick=cancelAdding;
+}
+function cancelAdding(){
+  adding=false;
+  document.getElementById('map').classList.remove('adding');
+  document.getElementById('add-btn').textContent='+ Legg til merke';
+  document.getElementById('add-btn').onclick=startAdding;
+  removePreview();
+}
+map.on('click',e=>{if(!adding)return;openPanel(null,e.latlng.lat,e.latlng.lng);cancelAdding()});
+
+function showPreview(lat,lon,r){
+  removePreview();
+  previewMarker=L.circleMarker([lat,lon],{radius:7,color:'#1a1a1a',fillColor:'#fff',fillOpacity:1,weight:2.5}).addTo(map);
+  previewCircle=L.circle([lat,lon],{radius:r,color:'#1a1a1a',fillColor:'#1a1a1a',fillOpacity:.07,weight:1.5,dashArray:'6,5'}).addTo(map);
+}
+function removePreview(){
+  if(previewMarker){map.removeLayer(previewMarker);previewMarker=null}
+  if(previewCircle){map.removeLayer(previewCircle);previewCircle=null}
+}
+function updatePreviewCircle(){
+  const lat=parseFloat(document.getElementById('ep-lat').value);
+  const lon=parseFloat(document.getElementById('ep-lon').value);
+  if(lat&&lon) showPreview(lat,lon,parseInt(document.getElementById('ep-r').value));
+}
+
+function openPanel(id,lat,lon){
+  const ep=document.getElementById('edit-panel');
+  if(id){
+    const w=waypoints.find(x=>x.id===id);if(!w)return;
+    document.getElementById('ep-title').textContent='Rediger merke';
+    document.getElementById('ep-name').value=w.name;
+    document.getElementById('ep-cat').value=w.category;
+    document.getElementById('ep-pts').value=w.points;
+    document.getElementById('ep-r').value=w.radius_m;
+    document.getElementById('ep-r-val').textContent=w.radius_m;
+    document.getElementById('ep-note').value=w.note||'';
+    document.getElementById('ep-lat').value=w.lat;
+    document.getElementById('ep-lon').value=w.lon;
+    document.getElementById('ep-id').value=w.id;
+    document.getElementById('ep-del').style.display='inline-block';
+    editingId=id; showPreview(w.lat,w.lon,w.radius_m);
+  } else {
+    document.getElementById('ep-title').textContent='Nytt merke';
+    document.getElementById('ep-name').value='';
+    document.getElementById('ep-cat').value='fyr';
+    document.getElementById('ep-pts').value='3';
+    document.getElementById('ep-r').value='100';
+    document.getElementById('ep-r-val').textContent='100';
+    document.getElementById('ep-note').value='';
+    document.getElementById('ep-lat').value=lat;
+    document.getElementById('ep-lon').value=lon;
+    document.getElementById('ep-id').value='';
+    document.getElementById('ep-del').style.display='none';
+    editingId=null; showPreview(lat,lon,100); map.panTo([lat,lon]);
+  }
+  ep.style.display='block';
+  setTimeout(()=>document.getElementById('ep-name').focus(),80);
+}
+function closePanel(){document.getElementById('edit-panel').style.display='none';removePreview();editingId=null}
+
+const catLabels={fyr:'Kystfyr',lykt:'Lykt',stake:'Stake/båke',bøye:'Bøye',annet:'Annet'};
+
+function saveWpt(){
+  const name=document.getElementById('ep-name').value.trim();
+  if(!name){document.getElementById('ep-name').focus();return}
+  const lat=parseFloat(document.getElementById('ep-lat').value);
+  const lon=parseFloat(document.getElementById('ep-lon').value);
+  const cat=document.getElementById('ep-cat').value;
+  const pts=parseInt(document.getElementById('ep-pts').value);
+  const r=parseInt(document.getElementById('ep-r').value);
+  const note=document.getElementById('ep-note').value.trim();
+  const id=document.getElementById('ep-id').value||('w_'+Date.now());
+  const wpt={id,name,lat,lon,radius_m:r,points:pts,category:cat,type_label:catLabels[cat]||cat,...(note?{note}:{})};
+  if(editingId){const i=waypoints.findIndex(x=>x.id===editingId);if(i>=0)waypoints[i]=wpt;removeMapMarker(editingId)}
+  else waypoints.push(wpt);
+  save();addMapMarker(wpt);renderList();closePanel();
+}
+function deleteWpt(){
+  if(!editingId)return;
+  const w=waypoints.find(x=>x.id===editingId);
+  if(!confirm('Slette «'+(w?.name||'dette merket')+'»?'))return;
+  waypoints=waypoints.filter(x=>x.id!==editingId);
+  removeMapMarker(editingId);save();renderList();closePanel();
+}
+function save(){
+  localStorage.setItem('sjomerke-wpts',JSON.stringify(waypoints));
+  document.getElementById('cnt').textContent=waypoints.length;
+  document.getElementById('pts-tot').textContent=waypoints.reduce((s,w)=>s+w.points,0);
+}
+
+const catColors={fyr:'#1e40af',lykt:'#166534',stake:'#92400e',bøye:'#5b21b6',annet:'#555'};
+const catBg={fyr:'#dbeafe',lykt:'#dcfce7',stake:'#fef9c3',bøye:'#ede9fe',annet:'#f3f4f6'};
+
+function addMapMarker(w){
+  const col=catColors[w.category]||'#555', bg=catBg[w.category]||'#f3f4f6';
+  const icon=L.divIcon({
+    html:`<div style="width:14px;height:14px;border-radius:50%;background:${bg};border:2.5px solid ${col};box-shadow:0 1px 5px rgba(0,0,0,.4)"></div>`,
+    className:'',iconAnchor:[7,7]
+  });
+  const mk=L.marker([w.lat,w.lon],{icon}).addTo(map)
+    .bindTooltip(w.name,{permanent:false,direction:'top',offset:[0,-10],className:'radius-label'});
+  mk.on('click',()=>openPanel(w.id));
+  const circ=L.circle([w.lat,w.lon],{radius:w.radius_m,color:col,fillColor:bg,fillOpacity:.18,weight:1.5}).addTo(map);
+  markers[w.id]={marker:mk,circle:circ};
+}
+function removeMapMarker(id){
+  if(markers[id]){map.removeLayer(markers[id].marker);map.removeLayer(markers[id].circle);delete markers[id]}
+}
+
+function renderList(){
+  const el=document.getElementById('wpt-list');
+  if(!waypoints.length){
+    el.innerHTML='<div class="empty-list">Trykk «Legg til merke»,<br>klikk i kartet for å plassere,<br>og fyll inn navn og egenskaper.</div>';return;
+  }
+  const sorted=[...waypoints].sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name,'no'));
+  el.innerHTML=sorted.map(w=>`
+    <div class="wpt-item" onclick="focusWpt('${w.id}')">
+      <div class="wi-top">
+        <span class="wi-name">${w.name}</span>
+        <span class="wi-pts pts-${w.points}">${w.points}p</span>
+      </div>
+      <div class="wi-meta">
+        <span class="cat-pill c-${w.category}">${w.type_label||w.category}</span>
+        ${w.lat.toFixed(4)}°N ${w.lon.toFixed(4)}°E · r=${w.radius_m}m${w.note?' · '+w.note:''}
+      </div>
+    </div>`).join('');
+  save();
+}
+function focusWpt(id){
+  const w=waypoints.find(x=>x.id===id);if(!w)return;
+  map.flyTo([w.lat,w.lon],14,{duration:0.7});
+  setTimeout(()=>openPanel(id),500);
+}
+
+function exportJSON(){
+  if(!waypoints.length){alert('Ingen merker å eksportere ennå.');return}
+  const out=waypoints.map(({id,name,lat,lon,radius_m,points,category,type_label,note})=>
+    ({id,name,lat,lon,radius_m,points,category,type_label,...(note?{note}:{})}));
+  const blob=new Blob([JSON.stringify(out,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sjomerker-hordaland.json';a.click();
+}
+function importJSON(){document.getElementById('import-file').click()}
+function readImport(input){
+  if(!input.files[0])return;
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      if(!Array.isArray(data))throw new Error('Forventet array');
+      Object.keys(markers).forEach(removeMapMarker);
+      waypoints=data.filter(w=>w.lat&&w.lon).map(w=>({
+        id:w.id||('w_'+Date.now()+Math.random()),name:w.name||'Ukjent',
+        lat:parseFloat(w.lat),lon:parseFloat(w.lon),radius_m:parseInt(w.radius_m)||100,
+        points:parseInt(w.points)||1,category:(w.category||'annet').toLowerCase(),
+        type_label:w.type_label||w.category||'',note:w.note||'',
+      }));
+      waypoints.forEach(addMapMarker);renderList();
+      if(waypoints.length){
+        const lats=waypoints.map(w=>w.lat),lons=waypoints.map(w=>w.lon);
+        map.fitBounds([[Math.min(...lats),Math.min(...lons)],[Math.max(...lats),Math.max(...lons)]],{padding:[50,50]});
+      }
+    }catch(x){alert('Feil ved import: '+x.message)}
+  };
+  r.readAsText(input.files[0]);input.value='';
+}
+
+waypoints.forEach(addMapMarker);
+renderList();
+</script>
+</body>
+</html>

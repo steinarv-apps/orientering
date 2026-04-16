@@ -1,0 +1,252 @@
+[
+  {
+    "id": "w_1776159987370",
+    "name": "Stake nord for Tømmervågen",
+    "lat": 60.443841664076615,
+    "lon": 5.297834873199464,
+    "radius_m": 20,
+    "points": 3,
+    "category": "stake",
+    "type_label": "Stake/båke"
+  },
+  {
+    "id": "w_1776160016298",
+    "name": "Storøya",
+    "lat": 60.445122370990234,
+    "lon": 5.299766063690186,
+    "radius_m": 20,
+    "points": 3,
+    "category": "lykt",
+    "type_label": "Lykt"
+  },
+  {
+    "id": "w_1776160054123",
+    "name": "Innløpet til Eidsvåg båtlag",
+    "lat": 60.43967107850024,
+    "lon": 5.310473442077638,
+    "radius_m": 20,
+    "points": 3,
+    "category": "stake",
+    "type_label": "Stake/båke"
+  },
+  {
+    "id": "w_1776160083627",
+    "name": "Stake i båthavna",
+    "lat": 60.4384325020337,
+    "lon": 5.311954021453857,
+    "radius_m": 20,
+    "points": 3,
+    "category": "stake",
+    "type_label": "Stake/båke"
+  },
+  {
+    "id": "w_1776160290941",
+    "name": "Treet i Kotabukta",
+    "lat": 60.44464078877589,
+    "lon": 5.3163689374923715,
+    "radius_m": 20,
+    "points": 3,
+    "category": "annet",
+    "type_label": "Annet"
+  },
+  {
+    "id": "w_1776160448670",
+    "name": "Kystledhuset på Våganeset",
+    "lat": 60.4517632438156,
+    "lon": 5.290271043777466,
+    "radius_m": 20,
+    "points": 3,
+    "category": "annet",
+    "type_label": "Annet"
+  },
+  {
+    "id": "w_1776160519206",
+    "name": "Veteranbåtane i Åstveitvågen",
+    "lat": 60.4513478983457,
+    "lon": 5.291917920112611,
+    "radius_m": 20,
+    "points": 3,
+    "category": "annet",
+    "type_label": "Annet"
+  },
+  {
+    "id": "w_1776160581511",
+    "name": "Storaskjeret",
+    "lat": 60.453411345778974,
+    "lon": 5.289981365203858,
+    "radius_m": 20,
+    "points": 3,
+    "category": "annet",
+    "type_label": "Annet"
+  },
+  {
+    "id": "w_1776160631055",
+    "name": "Midtskjeret",
+    "lat": 60.45414939322177,
+    "lon": 5.287073850631715,
+    "radius_m": 20,
+    "points": 3,
+    "category": "fyr",
+    "type_label": "Kystfyr"
+  },
+  {
+    "id": "w_1776160660655",
+    "name": "Grønnskjeret",
+    "lat": 60.45488477865137,
+    "lon": 5.284177064895631,
+    "radius_m": 20,
+    "points": 3,
+    "category": "annet",
+    "type_label": "Annet"
+  },
+  {
+    "id": "w_1776160717232",
+    "name": "Juvvika",
+    "lat": 60.45627085555467,
+    "lon": 5.278823375701904,
+    "radius_m": 20,
+    "points": 3,
+    "category": "annet",
+    "type_label": "Annet"
+  },
+  {
+    "id": "w_1776160781048",
+    "name": "Våganeset",
+    "lat": 60.45217593851233,
+    "lon": 5.285485982894898,
+    "radius_m": 20,
+    "points": 3,
+    "category": "annet",
+    "type_label": "Annet"
+  },
+  {
+    "id": "w_1776160810617",
+    "name": "Tertnesskjera",
+    "lat": 60.44791646539058,
+    "lon": 5.295093655586243,
+    "radius_m": 20,
+    "points": 3,
+    "category": "annet",
+    "type_label": "Annet"
+  },
+  {
+    "id": "w_1776160870953",
+    "name": "Vollaskjera",
+    "lat": 60.44226452587248,
+    "lon": 5.311589241027833,
+    "radius_m": 20,
+    "points": 3,
+    "category": "annet",
+    "type_label": "Annet"
+  },
+  {
+    "id": "w_1776161091930",
+    "name": "Holme nord for Storøya",
+    "lat": 60.446900458867596,
+    "lon": 5.300881862640382,
+    "radius_m": 20,
+    "points": 3,
+    "category": "annet",
+    "type_label": "Annet"
+  },
+  {
+    "id": "w_1776161323900",
+    "name": "Åstveit småbåthavn",
+    "lat": 60.45071031948775,
+    "lon": 5.298296213150024,
+    "radius_m": 20,
+    "points": 3,
+    "category": "annet",
+    "type_label": "Annet"
+  },
+  {
+    "id": "w_1776161371876",
+    "name": "Ingeborgvika",
+    "lat": 60.449345170802665,
+    "lon": 5.2949702739715585,
+    "radius_m": 20,
+    "points": 3,
+    "category": "annet",
+    "type_label": "Annet"
+  },
+  {
+    "id": "w_1776161458693",
+    "name": "Naustet sør i Ervikbukta",
+    "lat": 60.44205811621426,
+    "lon": 5.319432020187378,
+    "radius_m": 20,
+    "points": 3,
+    "category": "annet",
+    "type_label": "Annet"
+  },
+  {
+    "id": "w_1776161485717",
+    "name": "Vollane",
+    "lat": 60.44126951339459,
+    "lon": 5.314335823059083,
+    "radius_m": 20,
+    "points": 3,
+    "category": "annet",
+    "type_label": "Annet"
+  },
+  {
+    "id": "w_1776161559462",
+    "name": "Strandveien",
+    "lat": 60.43950434980247,
+    "lon": 5.305860042572022,
+    "radius_m": 20,
+    "points": 3,
+    "category": "annet",
+    "type_label": "Annet"
+  },
+  {
+    "id": "w_1776161636622",
+    "name": "Stake utanfor Tertnesskjera",
+    "lat": 60.44867844943003,
+    "lon": 5.288779735565186,
+    "radius_m": 30,
+    "points": 3,
+    "category": "stake",
+    "type_label": "Stake/båke"
+  },
+  {
+    "id": "w_1776161675359",
+    "name": "Odden",
+    "lat": 60.44688193762046,
+    "lon": 5.278608798980714,
+    "radius_m": 20,
+    "points": 3,
+    "category": "annet",
+    "type_label": "Annet"
+  },
+  {
+    "id": "w_1776161728999",
+    "name": "Tømmervågen",
+    "lat": 60.44062644390858,
+    "lon": 5.302349030971528,
+    "radius_m": 20,
+    "points": 3,
+    "category": "annet",
+    "type_label": "Annet"
+  },
+  {
+    "id": "w_1776161817872",
+    "name": "Eidsvåg fabrikker",
+    "lat": 60.43688686177242,
+    "lon": 5.3159934282302865,
+    "radius_m": 20,
+    "points": 3,
+    "category": "annet",
+    "type_label": "Annet"
+  },
+  {
+    "id": "w_1776161871360",
+    "name": "Vollane båthavn",
+    "lat": 60.438898297012436,
+    "lon": 5.315081477165223,
+    "radius_m": 20,
+    "points": 3,
+    "category": "annet",
+    "type_label": "Annet"
+  }
+]

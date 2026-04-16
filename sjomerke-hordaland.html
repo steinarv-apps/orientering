@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sjømerkejakten – Hordaland datautvelger</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#f4f2ec;color:#1a1a1a;font-size:14px}
+#top{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#fff;border-bottom:1px solid #e0ddd6}
+h1{font-size:16px;font-weight:600;flex:1}
+.badge{font-size:11px;padding:3px 9px;border-radius:99px;background:#e6f1fb;color:#0c447c;font-weight:500}
+#sidebar{position:absolute;left:0;top:56px;bottom:0;width:340px;background:#fff;border-right:1px solid #e0ddd6;display:flex;flex-direction:column;z-index:1000}
+#map{position:absolute;left:340px;top:56px;right:0;bottom:0}
+#controls{padding:12px;border-bottom:1px solid #e0ddd6}
+.btn{font-size:12px;padding:6px 12px;border-radius:6px;border:1px solid #ccc;background:#fff;cursor:pointer;font-weight:500}
+.btn:hover{background:#f4f2ec}
+.btn-primary{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.btn-primary:hover{background:#333}
+.btn-green{background:#1D9E75;color:#fff;border-color:#1D9E75}
+.btn-green:hover{background:#0F6E56}
+.btn-red{background:#E24B4A;color:#fff;border-color:#E24B4A}
+.filter-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.chip{font-size:11px;padding:3px 9px;border-radius:99px;border:1px solid #ddd;background:#fff;cursor:pointer}
+.chip.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+#status{font-size:12px;color:#666;padding:4px 0}
+#list-wrap{flex:1;overflow-y:auto}
+#mark-list{list-style:none}
+.mark-item{display:flex;align-items:flex-start;gap:8px;padding:9px 12px;border-bottom:1px solid #f0ede6;cursor:pointer}
+.mark-item:hover{background:#f9f8f5}
+.mark-item.selected{background:#e6f1fb}
+.mark-cb{margin-top:2px;flex-shrink:0;cursor:pointer;width:14px;height:14px}
+.mark-info{flex:1;min-width:0}
+.mark-name{font-weight:500;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mark-meta{font-size:11px;color:#888;margin-top:2px}
+.mark-pts{font-size:11px;padding:1px 7px;border-radius:99px;margin-left:4px;font-weight:500}
+.pts-4{background:#FCEBEB;color:#A32D2D}
+.pts-3{background:#FAEEDA;color:#633806}
+.pts-2{background:#E6F1FB;color:#0C447C}
+.pts-1{background:#F1EFE8;color:#5F5E5A}
+#footer{padding:10px 12px;border-top:1px solid #e0ddd6;display:flex;gap:8px;align-items:center}
+#sel-count{font-size:12px;color:#666;flex:1}
+.type-icon{width:10px;height:10px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.t-fyr{background:#E24B4A}
+.t-lykt{background:#378ADD}
+.t-stake{background:#1D9E75}
+.t-bøye{background:#BA7517}
+.t-annet{background:#888}
+.legend{padding:8px 12px;border-bottom:1px solid #e0ddd6;display:flex;gap:12px;flex-wrap:wrap}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:11px;color:#555}
+</style>
+</head>
+<body>
+<div id="top">
+  <h1>Sjømerkejakten – Hordaland datautvelger</h1>
+  <span class="badge" id="total-badge">Laster…</span>
+  <button class="btn btn-primary" onclick="selectAll()">Velg alle</button>
+  <button class="btn" onclick="selectNone()">Fjern alle</button>
+</div>
+
+<div id="sidebar">
+  <div id="controls">
+    <div class="filter-row" id="type-filters"></div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <input type="text" id="search" placeholder="Søk navn…" style="flex:1;padding:5px 8px;border:1px solid #ddd;border-radius:5px;font-size:12px" oninput="renderList()">
+      <span id="status">–</span>
+    </div>
+  </div>
+  <div class="legend">
+    <div class="leg-item"><div class="type-icon t-fyr"></div> Fyr/fyrstasjon</div>
+    <div class="leg-item"><div class="type-icon t-lykt"></div> Lykt/lanterne</div>
+    <div class="leg-item"><div class="type-icon t-stake"></div> Stake/båke</div>
+    <div class="leg-item"><div class="type-icon t-bøye"></div> Bøye</div>
+  </div>
+  <ul id="mark-list" id-wrap="list-wrap"></ul>
+  <div id="list-wrap-inner" style="flex:1;overflow-y:auto;display:contents"></div>
+  <div id="footer">
+    <span id="sel-count">0 valgt</span>
+    <button class="btn btn-green" onclick="exportJSON()">Eksporter JSON</button>
+    <button class="btn" onclick="exportCSV()">Eksporter CSV</button>
+  </div>
+</div>
+
+<div id="map"></div>
+
+<script>
+const BBOX = '59.4,4.5,61.0,7.6'; // Hordaland
+const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
+
+const TYPE_COLORS = {
+  'lighthouse':'#E24B4A',
+  'light_major':'#E24B4A',
+  'light_minor':'#378ADD',
+  'light_float':'#BA7517',
+  'buoy_lateral':'#BA7517',
+  'buoy_cardinal':'#BA7517',
+  'buoy_safe_water':'#BA7517',
+  'buoy_isolated_danger':'#BA7517',
+  'buoy_special_purpose':'#BA7517',
+  'beacon_lateral':'#1D9E75',
+  'beacon_cardinal':'#1D9E75',
+  'beacon_safe_water':'#1D9E75',
+  'beacon_isolated_danger':'#1D9E75',
+  'beacon_special_purpose':'#1D9E75',
+  'daymark':'#1D9E75',
+  'light_vessel':'#E24B4A',
+};
+
+const TYPE_LABELS = {
+  'lighthouse':'Fyrstasjon',
+  'light_major':'Kystfyr',
+  'light_minor':'Lykt',
+  'light_float':'Lysbøye',
+  'buoy_lateral':'Lateralbøye',
+  'buoy_cardinal':'Kardinalbøye',
+  'buoy_safe_water':'Midtløpsbøye',
+  'buoy_isolated_danger':'Enkeltfaremerke',
+  'buoy_special_purpose':'Spesialmerke',
+  'beacon_lateral':'Lateralstake',
+  'beacon_cardinal':'Kardinalstake',
+  'beacon_safe_water':'Midtløpsstake',
+  'beacon_isolated_danger':'Fare-stake',
+  'beacon_special_purpose':'Spesialbåke',
+  'daymark':'Dagmerke',
+  'light_vessel':'Lysskip',
+};
+
+function typeGroup(t){
+  if(!t)return'annet';
+  if(t.includes('lighthouse')||t.includes('light_major')||t.includes('light_vessel'))return'fyr';
+  if(t.includes('light'))return'lykt';
+  if(t.includes('beacon')||t.includes('daymark'))return'stake';
+  if(t.includes('buoy'))return'bøye';
+  return'annet';
+}
+
+function autoPoints(t, name){
+  if(!t) return 1;
+  if(t.includes('lighthouse')||t.includes('light_major')) return 4;
+  if(t.includes('light_minor')||t.includes('light_float')) return 2;
+  if(t.includes('beacon')||t.includes('daymark')) return 2;
+  if(t.includes('buoy')) return 1;
+  return 1;
+}
+
+let allMarks = [], selected = new Set(), markers = {}, map;
+let activeTypes = new Set();
+
+map = L.map('map').setView([60.2, 5.5], 8);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  attribution:'© OpenStreetMap contributors', maxZoom:18
+}).addTo(map);
+
+async function loadData(){
+  document.getElementById('status').textContent='Henter data…';
+  const query = `[out:json][timeout:60];
+(
+  node["seamark:type"](${BBOX});
+  node["man_made"="lighthouse"](${BBOX});
+  node["seamark:light:character"](${BBOX});
+);
+out body;`;
+  
+  try{
+    const resp = await fetch(OVERPASS_URL,{method:'POST',body:'data='+encodeURIComponent(query)});
+    const data = await resp.json();
+    processData(data.elements);
+  }catch(e){
+    document.getElementById('status').textContent='Feil: '+e.message;
+    // Load fallback data if API fails
+    loadFallback();
+  }
+}
+
+function processData(elements){
+  const seen = new Set();
+  allMarks = [];
+  
+  elements.forEach(el=>{
+    if(el.type !== 'node') return;
+    const tags = el.tags || {};
+    const smType = tags['seamark:type'] || (tags['man_made']==='lighthouse'?'lighthouse':null);
+    if(!smType) return;
+    
+    const name = tags['seamark:name'] || tags['name'] || tags['seamark:light:reference'] || ('Merke '+el.id);
+    const key = `${el.lat.toFixed(4)}_${el.lon.toFixed(4)}`;
+    if(seen.has(key)) return;
+    seen.add(key);
+    
+    const pts = autoPoints(smType, name);
+    const grp = typeGroup(smType);
+    
+    allMarks.push({
+      id: 'osm_'+el.id,
+      osm_id: el.id,
+      name,
+      lat: el.lat,
+      lon: el.lon,
+      type: smType,
+      type_label: TYPE_LABELS[smType] || smType,
+      group: grp,
+      pts,
+      radius: grp==='fyr'?100:grp==='lykt'?50:30,
+      ref: tags['seamark:light:reference'] || tags['ref'] || '',
+      char: tags['seamark:light:character'] || '',
+      col: tags['seamark:light:colour'] || '',
+    });
+  });
+
+  allMarks.sort((a,b)=>b.pts-a.pts||a.name.localeCompare(b.name,'no'));
+  
+  // Build type filter buttons
+  const types = [...new Set(allMarks.map(m=>m.group))];
+  types.forEach(t=>activeTypes.add(t));
+  const fc = document.getElementById('type-filters');
+  fc.innerHTML='';
+  const grpLabels={fyr:'Fyr',lykt:'Lykter',stake:'Staker/båker',bøye:'Bøyer',annet:'Andre'};
+  types.forEach(t=>{
+    const btn=document.createElement('button');
+    btn.className='chip on';
+    btn.dataset.type=t;
+    btn.textContent=grpLabels[t]||t;
+    btn.onclick=()=>{
+      if(activeTypes.has(t)){activeTypes.delete(t);btn.classList.remove('on')}
+      else{activeTypes.add(t);btn.classList.add('on')}
+      renderList();renderMap();
+    };
+    fc.appendChild(btn);
+  });
+  
+  document.getElementById('total-badge').textContent=allMarks.length+' merker';
+  document.getElementById('status').textContent=allMarks.length+' funnet';
+  renderList();
+  renderMap();
+}
+
+function loadFallback(){
+  // Use the 20 pre-known marks as fallback
+  const fb=[
+    {id:'hellisoy',name:'Hellisøy fyr',lat:60.7731,lon:4.7284,type:'lighthouse',group:'fyr',pts:4,radius:100,type_label:'Fyrstasjon'},
+    {id:'holmengra',name:'Holmengrå fyr',lat:60.8436,lon:4.6508,type:'lighthouse',group:'fyr',pts:4,radius:150,type_label:'Fyrstasjon'},
+    {id:'marstein',name:'Marstein fyr',lat:60.1311,lon:5.0117,type:'lighthouse',group:'fyr',pts:4,radius:100,type_label:'Fyrstasjon'},
+    {id:'ryvarden',name:'Ryvarden fyr',lat:59.5270,lon:5.2253,type:'lighthouse',group:'fyr',pts:5,radius:100,type_label:'Kystfyr'},
+    {id:'sletta',name:'Sletta fyr',lat:59.8200,lon:5.1590,type:'light_major',group:'fyr',pts:3,radius:100,type_label:'Kystfyr'},
+    {id:'espevær',name:'Espevær',lat:59.5920,lon:5.1493,type:'light_minor',group:'lykt',pts:3,radius:100,type_label:'Lykt'},
+    {id:'skjelanger',name:'Skjelanger fyr',lat:60.6025,lon:4.9628,type:'lighthouse',group:'fyr',pts:3,radius:100,type_label:'Fyrstasjon'},
+    {id:'stolmen',name:'Stolmen fyr',lat:59.9911,lon:5.0692,type:'light_major',group:'fyr',pts:3,radius:100,type_label:'Kystfyr'},
+    {id:'selbjorn',name:'Selbjørn fyr',lat:60.0068,lon:5.1691,type:'light_major',group:'fyr',pts:3,radius:100,type_label:'Kystfyr'},
+    {id:'glesvær',name:'Glesvær fyr',lat:60.2057,lon:5.0412,type:'light_major',group:'fyr',pts:3,radius:100,type_label:'Kystfyr'},
+  ];
+  allMarks=fb;
+  document.getElementById('total-badge').textContent=fb.length+' merker (offline)';
+  document.getElementById('status').textContent='Offline-data lastet';
+  renderList();renderMap();
+}
+
+function filtered(){
+  const q=document.getElementById('search').value.toLowerCase();
+  return allMarks.filter(m=>
+    activeTypes.has(m.group) &&
+    (!q||m.name.toLowerCase().includes(q)||m.type_label.toLowerCase().includes(q))
+  );
+}
+
+function renderList(){
+  const marks=filtered();
+  const ul=document.getElementById('mark-list');
+  ul.innerHTML='';
+  marks.forEach(m=>{
+    const li=document.createElement('li');
+    li.className='mark-item'+(selected.has(m.id)?' selected':'');
+    li.innerHTML=`
+      <input type="checkbox" class="mark-cb" ${selected.has(m.id)?'checked':''} onchange="toggle('${m.id}',this.checked)">
+      <div class="type-icon t-${m.group}" style="margin-top:3px"></div>
+      <div class="mark-info">
+        <div class="mark-name">${m.name}<span class="mark-pts pts-${m.pts}">${m.pts}p</span></div>
+        <div class="mark-meta">${m.type_label} · ${m.lat.toFixed(4)}°N ${m.lon.toFixed(4)}°E · r=${m.radius}m</div>
+      </div>`;
+    li.querySelector('.mark-name').onclick=()=>zoomTo(m);
+    ul.appendChild(li);
+  });
+  updateCount();
+}
+
+function renderMap(){
+  // Remove old markers
+  Object.values(markers).forEach(m=>map.removeLayer(m));
+  markers={};
+  const marks=filtered();
+  marks.forEach(m=>{
+    const color=TYPE_COLORS[m.type]||'#888';
+    const isSel=selected.has(m.id);
+    const icon=L.divIcon({
+      html:`<div style="width:${isSel?14:10}px;height:${isSel?14:10}px;border-radius:50%;background:${color};border:${isSel?'3px solid #fff':'2px solid rgba(0,0,0,0.3)'};box-shadow:0 1px 4px rgba(0,0,0,0.4)"></div>`,
+      className:'',iconAnchor:[isSel?7:5,isSel?7:5]
+    });
+    const mk=L.marker([m.lat,m.lon],{icon})
+      .addTo(map)
+      .bindPopup(`<b>${m.name}</b><br>${m.type_label}<br>${m.lat.toFixed(5)}°N, ${m.lon.toFixed(5)}°E<br>Radius: ${m.radius}m · ${m.pts} poeng${m.char?'<br>Karakter: '+m.char:''}<br><button onclick="toggleById('${m.id}')" style="margin-top:6px;padding:4px 10px;border-radius:4px;border:1px solid #ccc;cursor:pointer">${selected.has(m.id)?'Fjern fra utvalg':'Legg til utvalg'}</button>`);
+    markers[m.id]=mk;
+  });
+}
+
+function toggle(id,on){
+  if(on)selected.add(id);else selected.delete(id);
+  updateCount();
+  renderList();
+  renderMap();
+}
+
+function toggleById(id){
+  if(selected.has(id))selected.delete(id);else selected.add(id);
+  updateCount();renderList();renderMap();
+}
+
+function zoomTo(m){
+  map.setView([m.lat,m.lon],13);
+  markers[m.id]?.openPopup();
+}
+
+function selectAll(){
+  filtered().forEach(m=>selected.add(m.id));
+  renderList();renderMap();updateCount();
+}
+
+function selectNone(){
+  filtered().forEach(m=>selected.delete(m.id));
+  renderList();renderMap();updateCount();
+}
+
+function updateCount(){
+  document.getElementById('sel-count').textContent=selected.size+' merker valgt';
+}
+
+function getSelectedData(){
+  return allMarks.filter(m=>selected.has(m.id)).map(m=>({
+    id: m.id,
+    name: m.name,
+    lat: m.lat,
+    lon: m.lon,
+    radius_m: m.radius,
+    points: m.pts,
+    category: m.group,
+    type: m.type,
+    type_label: m.type_label,
+    source: 'OpenStreetMap'
+  }));
+}
+
+function exportJSON(){
+  if(!selected.size){alert('Velg minst ett merke først');return}
+  const data=getSelectedData();
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='sjomerker-hordaland.json';
+  a.click();
+}
+
+function exportCSV(){
+  if(!selected.size){alert('Velg minst ett merke først');return}
+  const data=getSelectedData();
+  const header='id,name,lat,lon,radius_m,points,category,type,type_label';
+  const rows=data.map(m=>[m.id,`"${m.name}"`,m.lat,m.lon,m.radius_m,m.points,m.category,m.type,`"${m.type_label}"`].join(','));
+  const csv=[header,...rows].join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='sjomerker-hordaland.csv';
+  a.click();
+}
+
+// Boot
+window.addEventListener('load', loadData);
+</script>
+</body>
+</html>
